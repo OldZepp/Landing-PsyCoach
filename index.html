@@ -476,6 +476,26 @@
       }
     }
 
+
+    /* Демо: локальные поля и предупреждение вместо отправки данных. */
+    .demo-contact-form { padding: clamp(16px, 4vw, 32px); }
+    .demo-contact-form > label { display: block; font-weight: 500; margin-bottom: 8px; }
+    .demo-contact-form > input, .demo-contact-form > select, .demo-contact-form > textarea {
+      display: block; width: 100%; min-width: 0; margin-bottom: 20px; padding: 12px 14px;
+      border: 1px solid var(--accent); border-radius: 14px; background: #fffdf8;
+      color: var(--text); font: inherit; font-size: 16px;
+    }
+    .demo-contact-form > textarea { resize: vertical; }
+    .demo-form-caption { font-size: 0.875rem; line-height: 1.6; margin-bottom: 20px; color: var(--text-muted); }
+    .demo-contact-form .btn { width: 100%; }
+    .demo-notice { margin: auto; padding: 0; width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 32px);
+      border: 1px solid var(--accent); border-radius: 24px; background: var(--bg); color: var(--text); box-shadow: var(--shadow); }
+    .demo-notice::backdrop { background: rgba(31, 46, 46, 0.5); backdrop-filter: blur(4px); }
+    .demo-notice-body { padding: clamp(20px, 5vw, 32px); text-align: center; }
+    .demo-notice h2 { font-size: 1.35rem; margin-bottom: 16px; }
+    .demo-notice p { margin-bottom: 24px; line-height: 1.65; }
+    .demo-contact-form :focus-visible, .demo-notice :focus-visible { outline: 2px solid var(--text-muted); outline-offset: 3px; }
+
   </style>
 </head>
 <body>
@@ -862,7 +882,7 @@
       </div>
     </section>
 
-    <!-- ФОРМА (Яндекс.Формы через iframe) -->
+    <!-- Локальная демонстрационная форма. -->
     <section class="section section-7" id="contact" aria-labelledby="contact-title">
       <div class="container">
         <h2 id="contact-title">
@@ -874,38 +894,54 @@
         </p>
 
         <div class="yform-wrap">
-          <iframe
-            src="https://forms.yandex.ru/u/6ac648f55056904352c90152?iframe=1"
-            frameborder="0"
-            name="ya-form-6ac648f55056904352c90152"
-            width="100%"
-            loading="lazy"
-            allow="clipboard-write"
-            title="Форма записи на консультацию">
-          </iframe>
+          <form id="demo-contact-form" class="demo-contact-form" novalidate autocomplete="off" aria-label="Демонстрационная форма записи">
+            <label for="demo-name">Ваше имя</label>
+            <input id="demo-name" type="text" autocomplete="off" placeholder="Как к вам обращаться">
+            <label for="demo-phone">Телефон</label>
+            <input id="demo-phone" type="tel" autocomplete="off" placeholder="+7 (___) ___-__-__">
+            <label for="demo-email">Email</label>
+            <input id="demo-email" type="email" autocomplete="off" placeholder="name@example.com">
+            <label for="demo-format">Удобный формат</label>
+            <select id="demo-format">
+              <option>Онлайн</option>
+              <option>В кабинете</option>
+              <option>Пока не определился</option>
+            </select>
+            <label for="demo-request">Коротко о вашем запросе</label>
+            <textarea id="demo-request" rows="4" placeholder="Можно оставить пустым"></textarea>
+            <p class="demo-form-caption">Демонстрационная форма. Не вводите личные сведения: запись и отправка данных отключены.</p>
+            <button type="button" class="btn btn-primary" id="demo-send">Отправить заявку</button>
+          </form>
         </div>
 
-        <p class="form-note">После отправки гайд придёт на указанный email</p>
+        <p class="form-note">Демо для портфолио: заявки и письма не отправляются, гайд не рассылается.</p>
       </div>
     </section>
   </main>
 
   <footer class="footer">
     <div class="container">
-      <p>ИП Смирнов А.В. | ОГРНИП 1234567890123 | <a href="#">Политика конфиденциальности</a></p>
+      <p>ИП Смирнов А.В. | ОГРНИП 1234567890123 | <a href="#demo-notice" data-demo-action="privacy">Политика конфиденциальности</a></p>
       <p style="margin-top: 8px;">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-        <a href="tel:+79991234567">+7 (999) 123-45-67</a>
+        <a href="#demo-notice" data-demo-action="contact">+7 (999) 123-45-67</a>
         <span style="opacity: 0.4;">|</span>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
-        <a href="mailto:hello@example.com">hello@example.com</a>
+        <a href="#demo-notice" data-demo-action="contact">hello@example.com</a>
         <span style="opacity: 0.4;">|</span>
         Санкт-Петербург, м. Петроградская
       </p>
     </div>
   </footer>
 
-  <script src="https://forms.yandex.ru/_static/embed.js"></script>
+  <dialog id="demo-notice" class="demo-notice" aria-labelledby="demo-notice-title" aria-describedby="demo-notice-text">
+    <div class="demo-notice-body">
+      <h2 id="demo-notice-title">Демонстрационная версия</h2>
+      <p id="demo-notice-text">В демо версии переход по ссылке отключен</p>
+      <button type="button" class="btn btn-primary" id="demo-notice-close">Понятно</button>
+    </div>
+  </dialog>
+  <noscript><p class="form-note">Отправка данных отключена. Для просмотра предупреждений включите JavaScript.</p></noscript>
 
   <script>
     (function () {
@@ -925,7 +961,7 @@
 
         document.addEventListener('click', function (e) {
           var link = e.target.closest('a[data-target], a[href^="#"]');
-          if (!link) return;
+          if (!link || link.hasAttribute('data-demo-action')) return;
           var id = link.getAttribute('data-target') ||
                    (link.getAttribute('href') || '').replace('#', '');
           if (!id) return;
@@ -976,6 +1012,49 @@
           el.classList.add('visible');
         });
       }
+    })();
+  </script>
+
+  <script>
+    /* Все действия демоформы обрабатываются локально, без запросов к серверу. */
+    (function () {
+      'use strict';
+      var dialog = document.getElementById('demo-notice');
+      var message = document.getElementById('demo-notice-text');
+      var closeButton = document.getElementById('demo-notice-close');
+      var form = document.getElementById('demo-contact-form');
+      var sendButton = document.getElementById('demo-send');
+      var previousFocus = null;
+      function showDemo(trigger, text) {
+        previousFocus = trigger;
+        message.textContent = text;
+        if (!dialog.open) dialog.showModal();
+        closeButton.focus();
+      }
+      document.querySelectorAll('[data-demo-action]').forEach(function (link) {
+        link.addEventListener('click', function (event) {
+          event.preventDefault();
+          var text = link.getAttribute('data-demo-action') === 'privacy'
+            ? 'Это демонстрационный сайт для портфолио. Форма не отправляет и не сохраняет введённые данные. Политика действующего сервиса здесь не размещена.'
+            : 'В демо версии переход по ссылке отключен';
+          showDemo(link, text);
+        });
+      });
+      function showFormNotice(event) {
+        event.preventDefault();
+        showDemo(sendButton, 'В демо версии отправка заявки отключена. Данные не сохраняются и не отправляются.');
+      }
+      sendButton.addEventListener('click', showFormNotice);
+      form.addEventListener('submit', showFormNotice);
+      closeButton.addEventListener('click', function () { dialog.close(); });
+      dialog.addEventListener('click', function (event) {
+        var box = dialog.getBoundingClientRect();
+        if (event.target === dialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) dialog.close();
+      });
+      dialog.addEventListener('close', function () {
+        if (previousFocus) previousFocus.focus({ preventScroll: true });
+      });
+      window.addEventListener('pageshow', function () { form.reset(); });
     })();
   </script>
 </body>
