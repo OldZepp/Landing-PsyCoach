@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import type {FormEvent,CSSProperties} from 'react';
 import {createClient,type SupabaseClient} from '@supabase/supabase-js';
 type Kind='services'|'pricing';
 type Item={id:string;title:string;description:string;visible:boolean;iconIndex:number;price?:string;note?:string};
@@ -44,7 +45,7 @@ export default function CatalogEditor(){
   })();
   return()=>{active=false;};
  },[client,signed,kind]);
- async function login(e:React.FormEvent){e.preventDefault();if(!client)return;setBusy(true);setMessage('');
+ async function login(e:FormEvent){e.preventDefault();if(!client)return;setBusy(true);setMessage('');
   const {error}=await client.auth.signInWithPassword({email,password});setPassword('');setBusy(false);
   if(error)setMessage('Ошибка входа: '+error.message);
  }
@@ -63,8 +64,8 @@ export default function CatalogEditor(){
   setBusy(false);setMessage(error?'Публикация не выполнена: '+error.message:published?'Раздел опубликован. Проверьте сайт.':'Публикация не подтверждена');
  }
  async function logout(){await client?.auth.signOut();setData(initial);setMessage('Вы вышли');}
- const field:React.CSSProperties={boxSizing:'border-box',width:'100%',padding:10,border:'1px solid #bac9bf',borderRadius:9,background:'#fff'};
- const btn:React.CSSProperties={border:'1px solid #9fae9e',borderRadius:8,padding:'10px 14px',cursor:'pointer',background:'#e7ded2',color:'#2c3e44'};
+ const field:CSSProperties={boxSizing:'border-box',width:'100%',padding:10,border:'1px solid #bac9bf',borderRadius:9,background:'#fff'};
+ const btn:CSSProperties={border:'1px solid #9fae9e',borderRadius:8,padding:'10px 14px',cursor:'pointer',background:'#e7ded2',color:'#2c3e44'};
  return <main className="cms-admin" style={{maxWidth:1050,margin:'28px auto',padding:20}}>
   <header><h1 style={{fontSize:28}}>Управление карточками</h1><p>Направления работы и стоимость консультаций</p><p><a href="/admin">Первый экран</a> · <a href="/" target="_blank" rel="noreferrer">Публичный сайт</a></p></header>
   {loading&&<p>Подключение...</p>}
