@@ -1,0 +1,106 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {createClient,type SupabaseClient} from '@supabase/supabase-js';
+type Kind='services'|'pricing';
+type Item={id:string;title:string;description:string;visible:boolean;iconIndex:number;price?:string;note?:string};
+type Section={items:Item[]};
+const initial:Section={items:[]};
+export default function CatalogEditor(){
+ const [client,setClient]=useState<SupabaseClient|null>(null);
+ const [signed,setSigned]=useState(false);
+ const [loading,setLoading]=useState(true);
+ const [kind,setKind]=useState<Kind>('services');
+ const [data,setData]=useState<Section>(initial);
+ const [email,setEmail]=useState('');
+ const [password,setPassword]=useState('');
+ const [message,setMessage]=useState('');
+ const [busy,setBusy]=useState(false);
+ const [dirty,setDirty]=useState(false);
+ useEffect(()=>{
+  let active=true;let unsubscribe:(()=>void)|undefined;
+  (async()=>{try{
+   const r=await fetch('/api/public-config',{cache:'no-store'});
+   if(!r.ok)throw Error('Не удалось получить конфигурацию базы');
+   const {url,key}=await r.json();
+   const supa=createClient(url,key);
+   const {data:{user}}=await supa.auth.getUser();
+   if(!active)return;
+   setClient(supa);setSigned(Boolean(user));
+   const {data:auth}=supa.auth.onAuthStateChange((_event,session)=>{if(active)setSigned(Boolean(session));});
+   unsubscribe=()=>auth.subscription.unsubscribe();
+  }catch(e){if(active)setMessage(String(e));}finally{if(active)setLoading(false);}})();
+  return()=>{active=false;unsubscribe?.();};
+ },[]);
+ useEffect(()=>{
+  if(!signed||!client)return;
+  let active=true;
+  setData(initial);setDirty(false);setMessage('');
+  (async()=>{
+   const {data,error}=await client.from('site_sections').select('draft_content').eq('section_key','psycoach_'+kind).single();
+   if(!active)return;
+   if(error){setMessage('Ошибка чтения: '+error.message);return;}
+   if(!data?.draft_content?.items || !Array.isArray(data.draft_content.items)){setMessage('Карточки отсутствуют. Проверьте SQL инициализации.');return;}
+   setData({items:data.draft_content.items});
+  })();
+  return()=>{active=false;};
+ },[client,signed,kind]);
+ async function login(e:React.FormEvent){e.preventDefault();if(!client)return;setBusy(true);setMessage('');
+  const {error}=await client.auth.signInWithPassword({email,password});setPassword('');setBusy(false);
+  if(error)setMessage('Ошибка входа: '+error.message);
+ }
+ function edit(index:number,patch:Partial<Item>){setData(prev=>({items:prev.items.map((v,i)=>i===index?{...v,...patch}:v)}));setDirty(true);}
+ function shift(index:number,step:number){setData(prev=>{const items=[...prev.items];const j=index+step;if(j<0||j>=items.length)return prev;[items[index],items[j]]=[items[j],items[index]];return {items};});setDirty(true);}
+ function add(){setData(prev=>({items:[...prev.items,{id:crypto.randomUUID(),title:'Новая карточка',description:'',visible:false,iconIndex:0,...(kind==='pricing'?{price:'0 ₽',note:''}:{})}]}));setDirty(true);}
+ function remove(index:number){if(!window.confirm('Удалить карточку из черновика?'))return;setData(prev=>({items:prev.items.filter((_,i)=>i!==index)}));setDirty(true);}
+ async function save(){if(!client)return;setBusy(true);setMessage('');
+  const {data:rows,error}=await client.from('site_sections').update({draft_content:data}).eq('section_key','psycoach_'+kind).select('section_key');
+  setBusy(false);if(error)setMessage('Ошибка: '+error.message);else if(!rows?.length)setMessage('Нет прав на сохранение');else{setDirty(false);setMessage('Черновик сохранен');}
+ }
+ async function publish(){if(!client)return;if(dirty){setMessage('Сначала сохраните черновик');return;}
+  if(!window.confirm('Опубликовать сохраненные карточки раздела?'))return;
+  setBusy(true);setMessage('');
+  const {data:published,error}=await client.rpc('publish_psycoach_catalog_section',{p_section_key:'psycoach_'+kind});
+  setBusy(false);setMessage(error?'Публикация не выполнена: '+error.message:published?'Раздел опубликован. Проверьте сайт.':'Публикация не подтверждена');
+ }
+ async function logout(){await client?.auth.signOut();setData(initial);setMessage('Вы вышли');}
+ const field:React.CSSProperties={boxSizing:'border-box',width:'100%',padding:10,border:'1px solid #bac9bf',borderRadius:9,background:'#fff'};
+ const btn:React.CSSProperties={border:'1px solid #9fae9e',borderRadius:8,padding:'10px 14px',cursor:'pointer',background:'#e7ded2',color:'#2c3e44'};
+ return <main className="cms-admin" style={{maxWidth:1050,margin:'28px auto',padding:20}}>
+  <header><h1 style={{fontSize:28}}>Управление карточками</h1><p>Направления работы и стоимость консультаций</p><p><a href="/admin">Первый экран</a> · <a href="/" target="_blank" rel="noreferrer">Публичный сайт</a></p></header>
+  {loading&&<p>Подключение...</p>}
+  {client&&!signed&&!loading&&<form onSubmit={login} style={{maxWidth:500}}>
+   <label>Email<input style={field} type="email" required autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)}/></label>
+   <label>Пароль<input style={field} type="password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></label>
+   <button style={btn} disabled={busy}>Войти</button>
+  </form>}
+  {signed&&<div>
+   <div style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',margin:'20px 0'}}>
+    <label>Раздел <select style={{...field,width:'auto'}} value={kind} onChange={e=>{if(dirty&&!window.confirm('Несохраненные изменения будут потеряны. Продолжить?'))return;setKind(e.target.value as Kind);}}><option value="services">Направления работы</option><option value="pricing">Стоимость</option></select></label>
+    <button style={btn} onClick={add}>Добавить карточку</button>
+    <button style={btn} onClick={save} disabled={busy||!data.items.length}>Сохранить черновик</button>
+    <button style={btn} onClick={publish} disabled={busy||dirty}>Опубликовать</button>
+    <button style={btn} onClick={logout}>Выйти</button>
+   </div>
+   {dirty&&<p style={{fontWeight:600}}>Есть несохраненные изменения</p>}
+   {data.items.map((item,index)=><section key={item.id} style={{background:'#fffdf8',border:'1px solid #c7d3c8',borderRadius:14,padding:18,marginBottom:14}}>
+    <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+     <strong>Карточка {index+1}</strong>
+     <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+      <button style={btn} disabled={index===0} onClick={()=>shift(index,-1)}>↑</button>
+      <button style={btn} disabled={index===data.items.length-1} onClick={()=>shift(index,1)}>↓</button>
+      <button style={btn} onClick={()=>remove(index)}>Удалить</button>
+     </div>
+    </div>
+    <label style={{display:'block',margin:'12px 0'}}>Название<input style={field} value={item.title} onChange={e=>edit(index,{title:e.target.value})}/></label>
+    {kind==='pricing'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:12}}>
+     <label>Цена<input style={field} value={item.price??''} onChange={e=>edit(index,{price:e.target.value})}/></label>
+     <label>Примечание<input style={field} value={item.note??''} onChange={e=>edit(index,{note:e.target.value})}/></label>
+    </div>}
+    <label style={{display:'block',margin:'12px 0'}}>Описание<textarea style={{...field,minHeight:65}} value={item.description} onChange={e=>edit(index,{description:e.target.value})}/></label>
+    <label><input type="checkbox" checked={item.visible!==false} onChange={e=>edit(index,{visible:e.target.checked})}/> Показывать на сайте</label>
+   </section>)}
+   {!data.items.length&&<p>Карточки еще не загружены. Проверьте таблицу в базе.</p>}
+  </div>}
+  {message&&<p role="status" style={{padding:12,borderRadius:8,background:'#e5ebe8',whiteSpace:'pre-wrap'}}>{message}</p>}
+ </main>;
+}
