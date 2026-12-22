@@ -1,0 +1,4 @@
+import type { ReactNode } from 'react';
+import './site.css';
+export const metadata = { title: "Алексей Смирнов — психолог и коуч | Тревога, выгорание, отношения", description: "Психолог и коуч с опытом 12 лет. Помогаю справиться с тревогой, выгоранием, кризисом отношений и найти опору в себе. Онлайн и в кабинете в Санкт-Петербурге. Первая встреча 15 минут — бесплатно." };
+export default function RootLayout({children}:{children:ReactNode}){return <html lang="ru"><head><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/><link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet"/></head><body>{children}</body></html>}
