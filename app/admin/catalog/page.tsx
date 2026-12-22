@@ -17,6 +17,7 @@ export default function CatalogEditor(){
  const [message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
  const [dirty,setDirty]=useState(false);
+ const [loaded,setLoaded]=useState(false);
  useEffect(()=>{
   let active=true;let unsubscribe:(()=>void)|undefined;
   (async()=>{try{
@@ -35,13 +36,13 @@ export default function CatalogEditor(){
  useEffect(()=>{
   if(!signed||!client)return;
   let active=true;
-  setData(initial);setDirty(false);setMessage('');
+  setData(initial);setDirty(false);setLoaded(false);setMessage('');
   (async()=>{
    const {data,error}=await client.from('site_sections').select('draft_content').eq('section_key','psycoach_'+kind).single();
    if(!active)return;
    if(error){setMessage('Ошибка чтения: '+error.message);return;}
    if(!data?.draft_content?.items || !Array.isArray(data.draft_content.items)){setMessage('Карточки отсутствуют. Проверьте SQL инициализации.');return;}
-   setData({items:data.draft_content.items});
+   setData({items:data.draft_content.items});setLoaded(true);
   })();
   return()=>{active=false;};
  },[client,signed,kind]);
@@ -77,9 +78,9 @@ export default function CatalogEditor(){
   {signed&&<div>
    <div style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',margin:'20px 0'}}>
     <label>Раздел <select style={{...field,width:'auto'}} value={kind} onChange={e=>{if(dirty&&!window.confirm('Несохраненные изменения будут потеряны. Продолжить?'))return;setKind(e.target.value as Kind);}}><option value="services">Направления работы</option><option value="pricing">Стоимость</option></select></label>
-    <button style={btn} onClick={add}>Добавить карточку</button>
-    <button style={btn} onClick={save} disabled={busy}>Сохранить черновик</button>
-    <button style={btn} onClick={publish} disabled={busy||dirty}>Опубликовать</button>
+    <button style={btn} onClick={add} disabled={!loaded}>Добавить карточку</button>
+    <button style={btn} onClick={save} disabled={busy||!loaded}>Сохранить черновик</button>
+    <button style={btn} onClick={publish} disabled={busy||dirty||!loaded}>Опубликовать</button>
     <button style={btn} onClick={logout}>Выйти</button>
    </div>
    {dirty&&<p style={{fontWeight:600}}>Есть несохраненные изменения</p>}
