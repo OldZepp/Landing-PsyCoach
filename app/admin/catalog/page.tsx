@@ -88,7 +88,7 @@ export default function CatalogEditor(){
   transition:'background-color 0.15s ease, color 0.15s ease'
  });
  return <main className="cms-admin" style={{maxWidth:1050,margin:'28px auto',padding:20}}>
-  <header><h1 style={{fontSize:28}}>Управление карточками</h1><p>Направления работы и стоимость консультаций</p><p><a href="/admin">Первый экран</a> · <a href="/" target="_blank" rel="noreferrer">Публичный сайт</a></p></header>
+  <header><h1 style={{fontSize:28}}>Управление карточками</h1><p>Направления работы и стоимость консультаций</p><p><a href="/admin">Первый экран</a> · <a href="/admin/details">Другие разделы</a> · <a href="/" target="_blank" rel="noreferrer">Публичный сайт</a></p></header>
   {loading&&<p>Подключение...</p>}
   {client&&!signed&&!loading&&<form onSubmit={login} style={{maxWidth:500}}>
    <label>Email<input style={field} type="email" required autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)}/></label>
