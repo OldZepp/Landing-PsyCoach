@@ -75,6 +75,18 @@ export default function CatalogEditor(){
  async function logout(){await client?.auth.signOut();setData(initial);setSavedDraft(initial);setPublishedData(initial);setLoaded(false);setMessage('Вы вышли');}
  const field:CSSProperties={boxSizing:'border-box',width:'100%',padding:10,border:'1px solid #bac9bf',borderRadius:9,background:'#fff'};
  const btn:CSSProperties={border:'1px solid #9fae9e',borderRadius:8,padding:'10px 14px',cursor:'pointer',background:'#e7ded2',color:'#2c3e44'};
+ const saveEnabled=loaded&&!busy&&dirty;
+ const publishEnabled=loaded&&!busy&&!dirty&&pendingPublish;
+ const actionStyle=(enabled:boolean):CSSProperties=>({
+  ...btn,fontWeight:700,
+  border:enabled?'1px solid #256449':'1px solid #d5d4ce',
+  background:enabled?'#286b50':'#e5e4df',
+  color:enabled?'#ffffff':'#8a8b86',
+  cursor:enabled?'pointer':'not-allowed',
+  opacity:enabled?1:0.72,
+  boxShadow:enabled?'0 2px 6px rgba(20,70,48,0.22)':'none',
+  transition:'background-color 0.15s ease, color 0.15s ease'
+ });
  return <main className="cms-admin" style={{maxWidth:1050,margin:'28px auto',padding:20}}>
   <header><h1 style={{fontSize:28}}>Управление карточками</h1><p>Направления работы и стоимость консультаций</p><p><a href="/admin">Первый экран</a> · <a href="/" target="_blank" rel="noreferrer">Публичный сайт</a></p></header>
   {loading&&<p>Подключение...</p>}
@@ -87,8 +99,8 @@ export default function CatalogEditor(){
    <div style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',margin:'20px 0'}}>
     <label>Раздел <select style={{...field,width:'auto'}} value={kind} onChange={e=>{if(dirty&&!window.confirm('Несохраненные изменения будут потеряны. Продолжить?'))return;setKind(e.target.value as Kind);}}><option value="services">Направления работы</option><option value="pricing">Стоимость</option></select></label>
     <button style={btn} onClick={add} disabled={!loaded}>Добавить карточку</button>
-    <button style={btn} onClick={save} disabled={busy||!loaded||!dirty}>Сохранить черновик</button>
-    <button style={btn} onClick={publish} disabled={busy||dirty||!loaded||!pendingPublish}>Опубликовать</button>
+    <button style={actionStyle(saveEnabled)} onClick={save} disabled={!saveEnabled}>Сохранить черновик</button>
+    <button style={actionStyle(publishEnabled)} onClick={publish} disabled={!publishEnabled}>Опубликовать</button>
     <button style={btn} onClick={logout}>Выйти</button>
    </div>
    {dirty&&<p style={{fontWeight:600}}>Есть несохраненные изменения</p>}
