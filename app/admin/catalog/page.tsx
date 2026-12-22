@@ -16,8 +16,11 @@ export default function CatalogEditor(){
  const [password,setPassword]=useState('');
  const [message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
- const [dirty,setDirty]=useState(false);
+ const [savedDraft,setSavedDraft]=useState<Section>(initial);
+ const [publishedData,setPublishedData]=useState<Section>(initial);
  const [loaded,setLoaded]=useState(false);
+ const dirty=loaded&&JSON.stringify(data)!==JSON.stringify(savedDraft);
+ const pendingPublish=loaded&&JSON.stringify(savedDraft)!==JSON.stringify(publishedData);
  useEffect(()=>{
   let active=true;let unsubscribe:(()=>void)|undefined;
   (async()=>{try{
@@ -36,13 +39,15 @@ export default function CatalogEditor(){
  useEffect(()=>{
   if(!signed||!client)return;
   let active=true;
-  setData(initial);setDirty(false);setLoaded(false);setMessage('');
+  setData(initial);setSavedDraft(initial);setPublishedData(initial);setLoaded(false);setMessage('');
   (async()=>{
-   const {data,error}=await client.from('site_sections').select('draft_content').eq('section_key','psycoach_'+kind).single();
+   const {data,error}=await client.from('site_sections').select('draft_content,published_content').eq('section_key','psycoach_'+kind).single();
    if(!active)return;
    if(error){setMessage('Ошибка чтения: '+error.message);return;}
    if(!data?.draft_content?.items || !Array.isArray(data.draft_content.items)){setMessage('Карточки отсутствуют. Проверьте SQL инициализации.');return;}
-   setData({items:data.draft_content.items});setLoaded(true);
+   const draft={items:data.draft_content.items as Item[]};
+   const published={items:Array.isArray(data.published_content?.items)?data.published_content.items as Item[]:[]};
+   setData(draft);setSavedDraft(draft);setPublishedData(published);setLoaded(true);
   })();
   return()=>{active=false;};
  },[client,signed,kind]);
@@ -50,21 +55,24 @@ export default function CatalogEditor(){
   const {error}=await client.auth.signInWithPassword({email,password});setPassword('');setBusy(false);
   if(error)setMessage('Ошибка входа: '+error.message);
  }
- function edit(index:number,patch:Partial<Item>){setData(prev=>({items:prev.items.map((v,i)=>i===index?{...v,...patch}:v)}));setDirty(true);}
- function shift(index:number,step:number){setData(prev=>{const items=[...prev.items];const j=index+step;if(j<0||j>=items.length)return prev;[items[index],items[j]]=[items[j],items[index]];return {items};});setDirty(true);}
- function add(){setData(prev=>({items:[...prev.items,{id:crypto.randomUUID(),title:'Новая карточка',description:'',visible:false,iconIndex:0,...(kind==='pricing'?{price:'0 ₽',note:''}:{})}]}));setDirty(true);}
- function remove(index:number){if(!window.confirm('Удалить карточку из черновика?'))return;setData(prev=>({items:prev.items.filter((_,i)=>i!==index)}));setDirty(true);}
+ function edit(index:number,patch:Partial<Item>){setData(prev=>({items:prev.items.map((v,i)=>i===index?{...v,...patch}:v)}));}
+ function shift(index:number,step:number){setData(prev=>{const items=[...prev.items];const j=index+step;if(j<0||j>=items.length)return prev;[items[index],items[j]]=[items[j],items[index]];return {items};});}
+ function add(){setData(prev=>({items:[...prev.items,{id:crypto.randomUUID(),title:'Новая карточка',description:'',visible:false,iconIndex:0,...(kind==='pricing'?{price:'0 ₽',note:''}:{})}]}));}
+ function remove(index:number){if(!window.confirm('Удалить карточку из черновика?'))return;setData(prev=>({items:prev.items.filter((_,i)=>i!==index)}));}
  async function save(){if(!client)return;setBusy(true);setMessage('');
   const {data:rows,error}=await client.from('site_sections').update({draft_content:data}).eq('section_key','psycoach_'+kind).select('section_key');
-  setBusy(false);if(error)setMessage('Ошибка: '+error.message);else if(!rows?.length)setMessage('Нет прав на сохранение');else{setDirty(false);setMessage('Черновик сохранен');}
+  setBusy(false);if(error)setMessage('Ошибка: '+error.message);else if(!rows?.length)setMessage('Нет прав на сохранение');else{setSavedDraft(JSON.parse(JSON.stringify(data)) as Section);setMessage('Сохранено в черновик');}
  }
  async function publish(){if(!client)return;if(dirty){setMessage('Сначала сохраните черновик');return;}
   if(!window.confirm('Опубликовать сохраненные карточки раздела?'))return;
   setBusy(true);setMessage('');
   const {data:published,error}=await client.rpc('publish_psycoach_catalog_section',{p_section_key:'psycoach_'+kind});
-  setBusy(false);setMessage(error?'Публикация не выполнена: '+error.message:published?'Раздел опубликован. Проверьте сайт.':'Публикация не подтверждена');
+  setBusy(false);
+  if(error)setMessage('Публикация не выполнена: '+error.message);
+  else if(published&&Array.isArray(published.items)){setPublishedData({items:published.items as Item[]});setMessage('Раздел опубликован. Проверьте сайт.');}
+  else setMessage('Публикация не подтверждена');
  }
- async function logout(){await client?.auth.signOut();setData(initial);setMessage('Вы вышли');}
+ async function logout(){await client?.auth.signOut();setData(initial);setSavedDraft(initial);setPublishedData(initial);setLoaded(false);setMessage('Вы вышли');}
  const field:CSSProperties={boxSizing:'border-box',width:'100%',padding:10,border:'1px solid #bac9bf',borderRadius:9,background:'#fff'};
  const btn:CSSProperties={border:'1px solid #9fae9e',borderRadius:8,padding:'10px 14px',cursor:'pointer',background:'#e7ded2',color:'#2c3e44'};
  return <main className="cms-admin" style={{maxWidth:1050,margin:'28px auto',padding:20}}>
@@ -79,11 +87,12 @@ export default function CatalogEditor(){
    <div style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',margin:'20px 0'}}>
     <label>Раздел <select style={{...field,width:'auto'}} value={kind} onChange={e=>{if(dirty&&!window.confirm('Несохраненные изменения будут потеряны. Продолжить?'))return;setKind(e.target.value as Kind);}}><option value="services">Направления работы</option><option value="pricing">Стоимость</option></select></label>
     <button style={btn} onClick={add} disabled={!loaded}>Добавить карточку</button>
-    <button style={btn} onClick={save} disabled={busy||!loaded}>Сохранить черновик</button>
-    <button style={btn} onClick={publish} disabled={busy||dirty||!loaded}>Опубликовать</button>
+    <button style={btn} onClick={save} disabled={busy||!loaded||!dirty}>Сохранить черновик</button>
+    <button style={btn} onClick={publish} disabled={busy||dirty||!loaded||!pendingPublish}>Опубликовать</button>
     <button style={btn} onClick={logout}>Выйти</button>
    </div>
    {dirty&&<p style={{fontWeight:600}}>Есть несохраненные изменения</p>}
+   {!dirty&&pendingPublish&&<p style={{fontWeight:600}}>Черновик сохранен, изменения ожидают публикации</p>}
    {data.items.map((item,index)=><section key={item.id} style={{background:'#fffdf8',border:'1px solid #c7d3c8',borderRadius:14,padding:18,marginBottom:14}}>
     <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
      <strong>Карточка {index+1}</strong>
