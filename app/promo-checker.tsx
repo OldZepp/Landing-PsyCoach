@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import type {FormEvent} from 'react';
 import {createPortal} from 'react-dom';
 import {createClient,type SupabaseClient} from '@supabase/supabase-js';
 
@@ -27,7 +28,7 @@ export default function PromoChecker({prices}:{prices:PromoPrice[]}){
  useEffect(()=>{setItemId(current=>prices.some(p=>p.id===current)?current:(prices[0]?.id??''));},[prices]);
  const target=mounted?document.getElementById('psycoach-promo-mount'):null;
  if(!target||!prices.length)return null;
- async function check(event:React.FormEvent){event.preventDefault();if(!client||!itemId||!code.trim())return;
+ async function check(event:FormEvent){event.preventDefault();if(!client||!itemId||!code.trim())return;
   setChecking(true);setResult(null);setMessage('');
   try{
    const {data,error}=await client.rpc('check_psycoach_discount',{p_code:code.trim(),p_item_id:itemId});
