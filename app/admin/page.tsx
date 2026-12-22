@@ -112,7 +112,7 @@ export default function AdminPage() {
 
   return <main>
     <h1>CMS Landing-PsyCoach</h1>
-    <p>Управление первым экраном сайта. Изменения проходят через черновик и публикацию.</p><p><a href="/admin/catalog">Редактировать направления работы и цены</a></p>
+    <p>Управление первым экраном сайта. Изменения проходят через черновик и публикацию.</p><p><a href="/admin/catalog">Направления работы и цены</a> · <a href="/admin/details">Обо мне, метод, FAQ и контакты</a></p>
     {initializing && <p>Подключаем Supabase...</p>}
     {!initializing && !supabase && <p role="alert">{status}</p>}
     {supabase && !loggedIn && <form onSubmit={login}>
