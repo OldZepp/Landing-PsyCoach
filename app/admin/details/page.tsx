@@ -97,7 +97,7 @@ export default function DetailEditor(){
  }
  return <main className="cms-admin" style={{maxWidth:1040,margin:'28px auto',padding:20}}>
   <header><h1 style={{fontSize:28}}>Редактирование разделов сайта</h1>
-   <p><a href="/admin">Первый экран</a> · <a href="/admin/catalog">Услуги и цены</a> · <a href="/" target="_blank" rel="noreferrer">Публичный сайт</a></p>
+   <p><a href="/admin">Первый экран</a> · <a href="/admin/catalog">Услуги и цены</a> · <a href="/admin/discounts">Промокоды</a> · <a href="/" target="_blank" rel="noreferrer">Публичный сайт</a></p>
   </header>
   {loading&&<p>Подключаем базу...</p>}
   {client&&!signed&&!loading&&<form onSubmit={signIn} style={{maxWidth:480}}>
