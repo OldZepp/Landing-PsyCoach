@@ -2,6 +2,7 @@ import Script from 'next/script';
 import { createClient } from '@supabase/supabase-js';
 import { legacyMarkup } from './legacy-markup';
 import { renderCatalogCards, replaceCatalogGrid } from './catalog';
+import { applyDetails } from './details';
 
 export const dynamic = 'force-dynamic';
 type Hero = { title: string; subtitle: string };
@@ -32,8 +33,18 @@ async function getCatalog():Promise<Record<'services'|'pricing',unknown>|null>{
   return data&&typeof data==='object'?data as Record<'services'|'pricing',unknown>:null;
  }catch(error){console.error('Catalog fetch failed',error);return null;}
 }
+async function getDetails():Promise<Record<string,unknown>|null>{
+ const url=process.env.SUPABASE_URL, key=process.env.SUPABASE_PUBLISHABLE_KEY;
+ if(!url||!key)return null;
+ try{
+  const supabase=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data,error}=await supabase.rpc('get_published_psycoach_details');
+  if(error){console.error('Details read failed',error.message);return null;}
+  return data&&typeof data==='object'?data as Record<string,unknown>:null;
+ }catch(error){console.error('Details fetch failed',error);return null;}
+}
 export default async function Home() {
- const [hero,catalog] = await Promise.all([getHero(),getCatalog()]);
+ const [hero,catalog,details] = await Promise.all([getHero(),getCatalog(),getDetails()]);
  let html = legacyMarkup;
  if (hero) {
   html = html.replace(/(<h1 id="hero-title">)[\s\S]*?(<\/h1>)/, (_, start, end) => start + escapeHTML(hero.title) + end);
@@ -45,5 +56,6 @@ export default async function Home() {
     if(cards!==null)html=replaceCatalogGrid(html,kind,cards);
   }
  }
+ if(details)html=applyDetails(html,details);
  return <><div dangerouslySetInnerHTML={{__html:html}}/><Script src="/legacy.js" strategy="afterInteractive"/></>;
 }
