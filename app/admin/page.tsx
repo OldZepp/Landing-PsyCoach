@@ -111,8 +111,8 @@ export default function AdminPage() {
   const buttonStyle = { padding: '12px 20px', cursor: 'pointer' };
 
   return <main>
-    <h1>Проверка CMS: вход владельца</h1>
-    <p>Тестовая админка. Доступ к изменению данных проверяется правилами RLS в PostgreSQL.</p>
+    <h1>CMS Landing-PsyCoach</h1>
+    <p>Управление первым экраном сайта. Изменения проходят через черновик и публикацию.</p><p><a href="/admin/catalog">Редактировать направления работы и цены</a></p>
     {initializing && <p>Подключаем Supabase...</p>}
     {!initializing && !supabase && <p role="alert">{status}</p>}
     {supabase && !loggedIn && <form onSubmit={login}>
@@ -133,6 +133,6 @@ export default function AdminPage() {
       <p><a href="/" target="_blank" rel="noreferrer">Посмотреть сайт</a></p>
     </section>}
     {status && <p role="status" style={{padding:12,background:'#f1f5f9',borderRadius:8}}>{status}</p>}
-    <p><a href="/">Назад к проверке базы</a></p>
+    <p><a href="/">На главную сайта</a></p>
   </main>;
 }
