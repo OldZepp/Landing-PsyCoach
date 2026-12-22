@@ -63,9 +63,9 @@ export default async function Home() {
  const prices:PromoPrice[]=pricingItems.filter((item:unknown):item is PromoPrice&{visible?:boolean}=>{
   if(!item||typeof item!=='object')return false;
   const x=item as Record<string,unknown>;
-  return x.visible!==false&&typeof x.id==='string'&&typeof x.title==='string'&&typeof x.price==='string'&&/^\\d[\\d\\s\\u00a0\\u202f]*₽$/.test(x.price.trim())&&Number(x.price.replace(/[^0-9]/g,''))>0;
+  return x.visible!==false&&typeof x.id==='string'&&typeof x.title==='string'&&typeof x.price==='string'&&/^\d[\d\s\u00a0\u202f]*₽$/.test(x.price.trim())&&Number(x.price.replace(/[^0-9]/g,''))>0;
  });
- if(prices.length)html=html.replace(/(<section\\b[^>]*\\bid="pricing"[^>]*>[\\s\\S]*?<\\/section>)/,
+ if(prices.length)html=html.replace(/(<section\b[^>]*\bid="pricing"[^>]*>[\s\S]*?<\/section>)/,
   '$1<div id="psycoach-promo-mount"></div>');
  return <><div dangerouslySetInnerHTML={{__html:html}}/><PromoChecker prices={prices}/><Script src="/legacy.js" strategy="afterInteractive"/></>;
 }
