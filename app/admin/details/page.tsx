@@ -26,8 +26,13 @@ export default function DetailEditor(){
  const [message,setMessage]=useState('');
  const dirty=loaded&&JSON.stringify(data)!==JSON.stringify(draft);
  const pending=loaded&&JSON.stringify(draft)!==JSON.stringify(published);
+ // Незаполненные записи можно сохранять как черновик, но нельзя публиковать.
+ // Скрытые вопросы не проверяем: они не попадут на публичный сайт.
+ const invalidFaqItems=kind==='faq'?(draft.items??[]).flatMap((item,i)=>
+  item.visible!==false&&(!item.title?.trim()||!item.description?.trim())?[i+1]:[]
+ ):[];
  const canSave=loaded&&!busy&&dirty;
- const canPublish=loaded&&!busy&&!dirty&&pending;
+ const canPublish=loaded&&!busy&&!dirty&&pending&&invalidFaqItems.length===0;
  useEffect(()=>{
   let active=true;let stop:undefined|(()=>void);
   (async()=>{try{
@@ -110,7 +115,8 @@ export default function DetailEditor(){
     <button style={standard} onClick={logout}>Выйти</button>
    </div>
    {dirty&&<p style={{fontWeight:600}}>Есть несохраненные изменения</p>}
-   {!dirty&&pending&&<p style={{fontWeight:600}}>Черновик сохранен, ожидает публикации</p>}
+   {!dirty&&pending&&invalidFaqItems.length===0&&<p style={{fontWeight:600}}>Черновик сохранен, ожидает публикации</p>}
+   {loaded&&kind==='faq'&&invalidFaqItems.length>0&&<p role="alert" style={{padding:12,border:'1px solid #b05b42',borderRadius:8,background:'#fff0ea',color:'#813a24'}}>Публикация недоступна: заполните название и ответ у видимых вопросов № {invalidFaqItems.join(', ')}. Можно сохранить незаконченные записи как черновик или скрыть их до заполнения.</p>}
    {loaded&&(kind==='method'||kind==='faq')&&<>
     {kind==='method'&&textField('note','Примечание под этапами работы',2)}
     <button style={standard} onClick={add}>Добавить {kind==='faq'?'вопрос':'этап'}</button>
