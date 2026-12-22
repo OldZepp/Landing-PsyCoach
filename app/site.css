@@ -473,3 +473,30 @@
     .demo-contact-form :focus-visible, .demo-notice :focus-visible { outline: 2px solid var(--text-muted); outline-offset: 3px; }
 
   
+
+/* Модуль проверки промокода, рядом с опубликованными тарифами. */
+.psycoach-promo {
+ max-width: 1030px;
+ margin: 22px auto 44px;
+ padding: 26px;
+ background: #fffdf8;
+ border: 1px solid rgba(163,181,166,.45);
+ border-radius: 24px;
+ box-shadow: var(--shadow);
+}
+.psycoach-promo h3 { font-size: 1.4rem; margin-bottom: 6px; }
+.psycoach-promo p { color: var(--text-muted); margin-bottom: 18px; }
+.psycoach-promo-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.psycoach-promo-form label { display: flex; flex: 1 1 200px; flex-direction: column; gap: 5px; font-size: .92rem; font-weight: 600; }
+.psycoach-promo-form input, .psycoach-promo-form select {
+ width:100%; min-height:47px; font:inherit; font-weight:400;
+ padding:10px 12px; border-radius:10px; border:1px solid #bac9bf; background:white;
+}
+.psycoach-promo-form button { min-height:47px; justify-content:center; }
+.psycoach-promo-form button:disabled { opacity:.55; cursor:not-allowed; }
+.psycoach-promo .psycoach-promo-message { margin:16px 0 0; color:#844129; font-weight:600; }
+.psycoach-promo .psycoach-promo-message.is-success { color:#286b50; }
+.psycoach-promo-result { display:flex; flex-direction:column; gap:4px; padding-top:12px; }
+.psycoach-promo-result strong { color:#286b50; font-size:1.28rem; }
+.psycoach-promo-result small { color:var(--text-muted); }
+@media (max-width:620px) {.psycoach-promo {margin:16px 16px 32px;padding:18px;border-radius:16px;} .psycoach-promo-form button{width:100%;}}
