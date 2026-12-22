@@ -78,7 +78,7 @@ export default function CatalogEditor(){
    <div style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',margin:'20px 0'}}>
     <label>Раздел <select style={{...field,width:'auto'}} value={kind} onChange={e=>{if(dirty&&!window.confirm('Несохраненные изменения будут потеряны. Продолжить?'))return;setKind(e.target.value as Kind);}}><option value="services">Направления работы</option><option value="pricing">Стоимость</option></select></label>
     <button style={btn} onClick={add}>Добавить карточку</button>
-    <button style={btn} onClick={save} disabled={busy||!data.items.length}>Сохранить черновик</button>
+    <button style={btn} onClick={save} disabled={busy}>Сохранить черновик</button>
     <button style={btn} onClick={publish} disabled={busy||dirty}>Опубликовать</button>
     <button style={btn} onClick={logout}>Выйти</button>
    </div>
