@@ -22,6 +22,7 @@ export default function DiscountsAdmin(){
  const [expiry,setExpiry]=useState('');
  const [active,setActive]=useState(true);
  const [listLoaded,setListLoaded]=useState(false);
+ const [copiedId,setCopiedId]=useState<number|null>(null);
  useEffect(()=>{
   let live=true;let stop:undefined|(()=>void);
   (async()=>{try{
@@ -71,6 +72,16 @@ export default function DiscountsAdmin(){
   try{await refresh();setCode('');setMessage('Промокод создан');}catch(e){setMessage('Код создан, но не удалось обновить список: '+String(e));}
   setBusy(false);
  }
+ async function copyCode(row:CodeRow){
+  try{
+   await navigator.clipboard.writeText(row.code);
+   setCopiedId(row.id);
+   setMessage('Промокод '+row.code+' скопирован в буфер обмена');
+  }catch{
+   setCopiedId(null);
+   setMessage('Не удалось скопировать промокод. Проверьте разрешение браузера на доступ к буферу обмена.');
+  }
+ }
  async function toggle(row:CodeRow){if(!client||busy)return;setBusy(true);setMessage('');
   const {data,error}=await client.from('discount_codes').update({is_active:!row.is_active}).eq('id',row.id).select('id');
   if(error||!data?.length)setMessage('Не удалось изменить состояние: '+(error?.message??'Нет прав'));
@@ -114,7 +125,8 @@ export default function DiscountsAdmin(){
     {listLoaded&&rows.length===0&&<p>Промокодов еще нет.</p>}
     {listLoaded&&rows.map(row=><div key={row.id} style={{border:'1px solid #c7d3c8',borderRadius:10,background:'#fffdf8',padding:14,marginBottom:10,display:'flex',gap:12,alignItems:'center',justifyContent:'space-between',flexWrap:'wrap'}}>
      <div><strong>{row.code}</strong> · {row.discount_percent}% <div style={{fontSize:14,color:'#52686c'}}>Действует по {row.expires_at} · {row.is_active?'Включен':'Выключен'}{row.expires_at<new Date().toISOString().slice(0,10)?' · срок истек':''}</div></div>
-     <div style={{display:'flex',gap:8}}>
+     <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+      <button style={copiedId===row.id?{...btn,background:'#286b50',borderColor:'#256449',color:'#fff'}:btn} type="button" onClick={()=>copyCode(row)}>{copiedId===row.id?'Скопировано':'Скопировать'}</button>
       <button style={btn} disabled={busy} onClick={()=>toggle(row)}>{row.is_active?'Выключить':'Включить'}</button>
       <button style={btn} disabled={busy} onClick={()=>remove(row)}>Удалить</button>
      </div>
