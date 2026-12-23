@@ -3,12 +3,23 @@ INSERT INTO public.site_sections(section_key,draft_content,published_content)
 VALUES ('psycoach_reviews', $reviews${"items":[{"id":"review-1","text":"«Пришла с постоянной тревогой и бессонницей. За 8 сессий научилась распознавать триггеры и возвращать себя в спокойствие. Алексей — бережный и структурный специалист».","topic":"Тревога · 8 сессий","author":"Елена, 34 года","visible":true},{"id":"review-2","text":"«Выгорел на работе до полного безразличия. С Алексеем разобрали, куда уходит энергия, и построили новый график. Через 2 месяца снова чувствую вкус к жизни».","topic":"Выгорание · 6 сессий","author":"Дмитрий, 41 год","visible":true},{"id":"review-3","text":"«Были на грани развода. Парные сессии помогли услышать друг друга без обвинений. Мы снова вместе — и это не „терпение“, а настоящее желание быть рядом».","topic":"Парная терапия · 10 сессий","author":"Анна и Сергей, 38 и 42","visible":true}]}$reviews$::jsonb, $reviews${"items":[{"id":"review-1","text":"«Пришла с постоянной тревогой и бессонницей. За 8 сессий научилась распознавать триггеры и возвращать себя в спокойствие. Алексей — бережный и структурный специалист».","topic":"Тревога · 8 сессий","author":"Елена, 34 года","visible":true},{"id":"review-2","text":"«Выгорел на работе до полного безразличия. С Алексеем разобрали, куда уходит энергия, и построили новый график. Через 2 месяца снова чувствую вкус к жизни».","topic":"Выгорание · 6 сессий","author":"Дмитрий, 41 год","visible":true},{"id":"review-3","text":"«Были на грани развода. Парные сессии помогли услышать друг друга без обвинений. Мы снова вместе — и это не „терпение“, а настоящее желание быть рядом».","topic":"Парная терапия · 10 сессий","author":"Анна и Сергей, 38 и 42","visible":true}]}$reviews$::jsonb)
 ON CONFLICT(section_key) DO NOTHING;
 
--- Публичное чтение только опубликованных карточек.
+-- Публичное чтение только опубликованных видимых карточек.
 CREATE OR REPLACE FUNCTION public.get_published_psycoach_reviews()
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
 AS $$
- SELECT published_content FROM public.site_sections
- WHERE section_key='psycoach_reviews';
+ SELECT jsonb_build_object(
+   'items',
+   COALESCE(
+     (
+       SELECT jsonb_agg(item.value ORDER BY item.ordinality)
+       FROM jsonb_array_elements(s.published_content->'items')
+         WITH ORDINALITY AS item(value, ordinality)
+       WHERE item.value->>'visible' IS DISTINCT FROM 'false'
+     ),
+     '[]'::jsonb
+   )
+ )
+ FROM public.site_sections AS s WHERE s.section_key='psycoach_reviews';
 $$;
 REVOKE ALL ON FUNCTION public.get_published_psycoach_reviews() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_published_psycoach_reviews() TO anon, authenticated;
