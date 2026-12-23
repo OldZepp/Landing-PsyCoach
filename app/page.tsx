@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { legacyMarkup } from './legacy-markup';
 import { renderCatalogCards, replaceCatalogGrid } from './catalog';
 import { applyDetails } from './details';
+import { renderReviews, replaceReviewsGrid } from './reviews';
 import PromoChecker, {type PromoPrice} from './promo-checker';
 
 export const dynamic = 'force-dynamic';
@@ -44,8 +45,18 @@ async function getDetails():Promise<Record<string,unknown>|null>{
   return data&&typeof data==='object'?data as Record<string,unknown>:null;
  }catch(error){console.error('Details fetch failed',error);return null;}
 }
+async function getReviews():Promise<unknown>{
+ const url=process.env.SUPABASE_URL, key=process.env.SUPABASE_PUBLISHABLE_KEY;
+ if(!url||!key)return null;
+ try{
+  const supabase=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data,error}=await supabase.rpc('get_published_psycoach_reviews');
+  if(error){console.error('Reviews read failed',error.message);return null;}
+  return data;
+ }catch(error){console.error('Reviews fetch failed',error);return null;}
+}
 export default async function Home() {
- const [hero,catalog,details] = await Promise.all([getHero(),getCatalog(),getDetails()]);
+ const [hero,catalog,details,reviews] = await Promise.all([getHero(),getCatalog(),getDetails(),getReviews()]);
  let html = legacyMarkup;
  if (hero) {
   html = html.replace(/(<h1 id="hero-title">)[\s\S]*?(<\/h1>)/, (_, start, end) => start + escapeHTML(hero.title) + end);
@@ -58,6 +69,8 @@ export default async function Home() {
   }
  }
  if(details)html=applyDetails(html,details);
+ const reviewCards=renderReviews(reviews);
+ if(reviewCards!==null)html=replaceReviewsGrid(html,reviewCards);
  const rawPricing=catalog?.pricing;
  const pricingItems=rawPricing&&typeof rawPricing==='object'&&'items' in rawPricing&&Array.isArray(rawPricing.items)?rawPricing.items:[];
  const prices:PromoPrice[]=pricingItems.filter((item:unknown):item is PromoPrice&{visible?:boolean}=>{
