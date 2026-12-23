@@ -8,6 +8,21 @@ const field:CSSProperties={width:'100%',padding:10,border:'1px solid #bac9bf',bo
 const btn:CSSProperties={padding:'10px 14px',border:'1px solid #9fae9e',borderRadius:8,cursor:'pointer',background:'#e7ded2',color:'#2c3e44'};
 const action=(active:boolean):CSSProperties=>({...btn,fontWeight:700,color:active?'white':'#8a8b86',background:active?'#286b50':'#e5e4df',borderColor:active?'#256449':'#d5d4ce',cursor:active?'pointer':'not-allowed'});
 const normalize=(code:string)=>code.trim().toUpperCase();
+// Технические коды ошибок Supabase/PostgreSQL не выводим пользователю.
+type DbError={code?:string;message?:string;status?:number};
+function explainError(error:DbError|null|undefined,action:string):string{
+ const code=error?.code;
+ const detail=(error?.message??'').toLowerCase();
+ if(code==='23505')return 'Промокод с таким названием уже существует. Введите другой код или найдите существующий в списке ниже.';
+ if(code==='23514'||code==='22P02')return 'Проверьте введенные данные: название промокода, размер скидки и дату окончания.';
+ if(code==='42501'||detail.includes('permission denied')||detail.includes('row-level security'))return 'Недостаточно прав для этого действия. Войдите под учетной записью администратора.';
+ if(code==='23503')return 'Запись связана с другими данными. Удалить ее сейчас нельзя.';
+ if(detail.includes('jwt')||detail.includes('token')||error?.status===401)return 'Срок сеанса истек. Войдите в админку повторно.';
+ if(detail.includes('fetch')||detail.includes('network')||detail.includes('timeout'))return 'Не удалось связаться с сервером. Проверьте подключение к интернету и попробуйте снова.';
+ if(detail.includes('invalid login credentials'))return 'Неверный адрес электронной почты или пароль.';
+ if(detail.includes('email not confirmed'))return 'Адрес электронной почты не подтвержден.';
+ return 'Не удалось '+action+'. Попробуйте снова. Если ошибка повторится, проверьте настройки базы данных.';
+}
 export default function DiscountsAdmin(){
  const [client,setClient]=useState<SupabaseClient|null>(null);
  const [signed,setSigned]=useState(false);
@@ -35,7 +50,7 @@ export default function DiscountsAdmin(){
    setClient(supa);setSigned(Boolean(user));
    const {data:auth}=supa.auth.onAuthStateChange((_event,session)=>{if(live)setSigned(Boolean(session));});
    stop=()=>auth.subscription.unsubscribe();
-  }catch(e){if(live)setMessage(String(e));}finally{if(live)setLoading(false);}})();
+  }catch(e){if(live)setMessage('Не удалось подключиться к базе данных. Проверьте соединение и настройки сайта.');}finally{if(live)setLoading(false);}})();
   return()=>{live=false;stop?.()};
  },[]);
  useEffect(()=>{
@@ -45,19 +60,19 @@ export default function DiscountsAdmin(){
   (async()=>{
    const {data,error}=await client.from('discount_codes').select('id,code,discount_percent,expires_at,is_active').order('id',{ascending:false});
    if(!live)return;
-   if(error)setMessage('Не удалось загрузить промокоды: '+error.message);
+   if(error)setMessage(explainError(error,'загрузить промокоды'));
    else{setRows((data??[]) as CodeRow[]);setListLoaded(true);}
   })();
   return()=>{live=false;};
  },[signed,client]);
  async function signIn(e:FormEvent){e.preventDefault();if(!client)return;setBusy(true);setMessage('');
   const {error}=await client.auth.signInWithPassword({email,password});setPassword('');setBusy(false);
-  if(error)setMessage('Ошибка входа: '+error.message);
+  if(error)setMessage(explainError(error,'войти'));
  }
  async function refresh(){
   if(!client)return;
   const {data,error}=await client.from('discount_codes').select('id,code,discount_percent,expires_at,is_active').order('id',{ascending:false});
-  if(error)throw Error(error.message);
+  if(error)throw Error(explainError(error,'обновить список промокодов'));
   setRows((data??[]) as CodeRow[]);setListLoaded(true);
  }
  async function create(e:FormEvent){
@@ -68,8 +83,8 @@ export default function DiscountsAdmin(){
   if(!expiry){setMessage('Укажите дату окончания действия.');return;}
   setBusy(true);setMessage('');
   const {error}=await client.from('discount_codes').insert({code:value,discount_percent:valuePercent,expires_at:expiry,is_active:active});
-  if(error){setMessage('Ошибка создания: '+error.message);setBusy(false);return;}
-  try{await refresh();setCode('');setMessage('Промокод создан');}catch(e){setMessage('Код создан, но не удалось обновить список: '+String(e));}
+  if(error){setMessage(explainError(error,'создать промокод'));setBusy(false);return;}
+  try{await refresh();setCode('');setMessage('Промокод создан');}catch(e){setMessage('Промокод создан, но список не обновился. Обновите страницу. '+(e instanceof Error?e.message:''));}
   setBusy(false);
  }
  async function copyCode(row:CodeRow){
@@ -84,14 +99,14 @@ export default function DiscountsAdmin(){
  }
  async function toggle(row:CodeRow){if(!client||busy)return;setBusy(true);setMessage('');
   const {data,error}=await client.from('discount_codes').update({is_active:!row.is_active}).eq('id',row.id).select('id');
-  if(error||!data?.length)setMessage('Не удалось изменить состояние: '+(error?.message??'Нет прав'));
+  if(error||!data?.length)setMessage(error?explainError(error,'изменить состояние промокода'):'Не удалось изменить состояние промокода. Проверьте права администратора.');
   else{setRows(list=>list.map(x=>x.id===row.id?{...x,is_active:!x.is_active}:x));setMessage(row.is_active?'Промокод выключен':'Промокод включен');}
   setBusy(false);
  }
  async function remove(row:CodeRow){if(!client||busy||!window.confirm('Удалить промокод '+row.code+' без возможности восстановления?'))return;
   setBusy(true);setMessage('');
   const {data,error}=await client.from('discount_codes').delete().eq('id',row.id).select('id');
-  if(error||!data?.length)setMessage('Ошибка удаления: '+(error?.message??'Нет прав'));
+  if(error||!data?.length)setMessage(error?explainError(error,'удалить промокод'):'Не удалось удалить промокод. Проверьте права администратора.');
   else{setRows(list=>list.filter(x=>x.id!==row.id));setMessage('Промокод удален');}
   setBusy(false);
  }
