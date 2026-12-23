@@ -26,6 +26,7 @@ export default function PromoChecker({prices}:{prices:PromoPrice[]}){
   return()=>{live=false};
  },[]);
  useEffect(()=>{setItemId(current=>prices.some(p=>p.id===current)?current:(prices[0]?.id??''));},[prices]);
+ const selectedPrice=prices.find(p=>p.id===itemId)?.price;
  const target=mounted?document.getElementById('psycoach-promo-mount'):null;
  if(!target||!prices.length)return null;
  async function check(event:FormEvent){event.preventDefault();if(!client||!itemId||!code.trim())return;
@@ -45,8 +46,9 @@ export default function PromoChecker({prices}:{prices:PromoPrice[]}){
   <form onSubmit={check} className="psycoach-promo-form">
    <label>Услуга
     <select value={itemId} onChange={e=>{setItemId(e.target.value);setResult(null);setMessage('');}}>
-     {prices.map(p=><option key={p.id} value={p.id}>{p.title} · {p.price}</option>)}
+     {prices.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}
     </select>
+    {selectedPrice&&<small className="psycoach-promo-selected-price">Стоимость: {selectedPrice}</small>}
    </label>
    <label>Промокод
     <input type="text" maxLength={24} placeholder="Введите код" autoComplete="off" value={code}
