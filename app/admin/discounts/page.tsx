@@ -113,7 +113,7 @@ export default function DiscountsAdmin(){
  async function logout(){await client?.auth.signOut();setRows([]);setListLoaded(false);setMessage('Вы вышли');}
  return <main className="cms-admin" style={{maxWidth:1000,margin:'28px auto',padding:20}}>
   <header><h1 style={{fontSize:28}}>Скидки и промокоды</h1>
-   <p><a href="/admin">Первый экран</a> · <a href="/admin/catalog">Услуги и цены</a> · <a href="/admin/details">Другие разделы</a> · <a href="/#pricing" target="_blank" rel="noreferrer">Публичная стоимость</a></p>
+   <p><a href="/admin">Первый экран</a> · <a href="/admin/catalog">Услуги и цены</a> · <a href="/admin/details">Другие разделы</a> · <a href="/admin/reviews">Отзывы</a> · <a href="/#pricing" target="_blank" rel="noreferrer">Публичная стоимость</a></p>
   </header>
   {loading&&<p>Подключение...</p>}
   {client&&!signed&&!loading&&<form onSubmit={signIn} style={{maxWidth:480}}>
