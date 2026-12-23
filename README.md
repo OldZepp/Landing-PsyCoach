@@ -99,3 +99,7 @@
 ## Проверка конфигурации RLS промокодов (23.12.2026)
 
 Пользователь подтвердил запросом к pg_class/pg_policies: `relrowsecurity=true`, четыре политики `discount_owner_select`, `discount_owner_insert`, `discount_owner_update`, `discount_owner_delete`; все для роли `authenticated`, с проверкой `auth.uid()` на UID владельца в USING/WITH CHECK в соответствующих операциях. Конфигурация RLS подтверждена. Следующий шаг: проверить имитацию постороннего `authenticated` субъекта с чтением через транзакцию SET LOCAL ROLE, без изменения записей.
+
+## Проверка доступа постороннего авторизованного пользователя (23.12.2026)
+
+В SQL Editor выполнен тест в транзакции с `SET LOCAL ROLE authenticated` и подставным `request.jwt.claim.sub = 00000000-0000-4000-8000-000000000001`. Запрос `SELECT auth.uid() AS test_user, COUNT(*) AS visible_codes FROM public.discount_codes` вернул указанный тестовый UID и `visible_codes = 0`. По завершении использован `ROLLBACK`. Тест чтения записей посторонним authenticated-пользователем пройден; отдельные тесты попыток записи этой ролью не выполнялись. Следующие задачи: проверка мобильной адаптивности, удаление тестовых промокодов, финальная ревизия выпускного проекта.
